@@ -133,6 +133,7 @@ const redis = await createClient()
 bot.state.save = async (ctx, new_state) => {
   // Ваша функция сохранения состояния в базу данных
   await redis.set('user:' + ctx.from.id, JSON.stringify(new_state))
+  // TODO: обработка ошибок (задача для вас!)
 }
 
 bot.state.load = async (ctx) => {
@@ -153,12 +154,12 @@ function onInput(ctx) {
 }
 
 bot.on('/input', async ctx => {
-  ctx.state = { allow: [] }
+  ctx.state = { allow: [] } // или { allow: '' }
   ctx.input(ctx)
 })
 
 bot.on('/show', async ctx => {
-  const state = await ctx.state || { input: null }
+  const state = ctx.state || { input: null }
   ctx.reply("Сохраненное значение: " + state.input)
 })
 
@@ -167,12 +168,12 @@ bot.register(onInput) // Не забываем, чтобы ввод работа
 
 Когда мы пишем ```ctx.state = { allow: [] }```, мы блокируем все Handler'ы, которые могли бы помешать ожиданию ввода ```await ctx.input()```. Например, мы не обрабатываем ```/show```, повторный ```/input```, нажатия кнопок и так далее.
 
-Поскольку функция получения состояния может быть (и в проде — должна быть) асинхронной, то мы пишем ```await ctx.state``` (заметьте: это не функция)
+Поскольку функция получения состояния может быть (и в проде — должна быть) асинхронной, то установка/получение ctx.state в синхронном варианте может вызвать гонку состояний. Поэтому корректнее использовать ```await bot.setState(...)```, но для простоты примера асинхронность не задействована.
 
 Если мы хотим разрешить, например, нажатие кнопки с функцией _cancelInput_, то сделали бы так:
 ```js
 function cancelInput(ctx) {
-  ctx.state = null
+  ctx.reset() // То же самое, что и ctx.state = {}
   ctx.answer("Отменено!")
 }
 
@@ -193,4 +194,13 @@ bot.on('/input', async ctx => {
 bot.register(onInput, cancelInput) // Не забываем, чтобы кнопка работала после перезапуска!
 ```
 
-Да, верно — ```ctx.input()``` завершается после любого изменения ctx.state, поскольку мы изначально заблокировали все Handler'ы, которые могли бы помешать выполнению сценария. ```ctx.input()``` добавляет параметр ```input: [название_функции]``` в State для того, чтобы продолжить ввод после перезапуска программы (бота).
+```ctx.input()``` добавляет параметр ```input: [название_функции]``` в State для того, чтобы продолжить ввод после перезапуска программы (бота).
+
+Функцию можно немного упростить:
+
+```js
+bot.on('/input', async ctx => {
+  ctx.reply("Введите текст", cancelKeyboard)
+  ctx.input(onInput, { allow: 'cancelInput' }) // Второй аргумент ctx.input() может принимать merge для ctx.state
+})
+```
