@@ -1,3 +1,4 @@
 ## Documentation
-[RU](https://github.com/junioraww/keygram/wiki/RU)
-[EN](https://github.com/junioraww/keygram/wiki/EN)
+Select language:  
+[English](https://github.com/junioraww/keygram/wiki/EN)  
+[Русский](https://github.com/junioraww/keygram/wiki/RU)
