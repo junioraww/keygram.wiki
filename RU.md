@@ -201,6 +201,6 @@ bot.register(onInput, cancelInput) // Не забываем, чтобы кноп
 ```js
 bot.on('/input', async ctx => {
   ctx.reply("Введите текст", cancelKeyboard)
-  ctx.input(onInput, { allow: 'cancelInput' }) // Второй аргумент ctx.input() может принимать merge для ctx.state
+  ctx.input(onInput, 'cancelInput') // Второй аргумент ctx.input() может принимать allow или объект для вставки в ctx.state (зависит от того, что вы указали - если массив/строка, то это allow)
 })
 ```
